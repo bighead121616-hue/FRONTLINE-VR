@@ -1,55 +1,214 @@
 
+```html
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FRONTLINE VR</title>
 <style>
-body{margin:0;background:#17251b;color:white;font-family:Arial;text-align:center}
-h1{color:#65d9ff}
-#game{height:65vh;background:linear-gradient(#607b83,#263b2c);position:relative;overflow:hidden}
-#base{position:absolute;bottom:0;width:100%;height:35%;background:#45513d}
-.beacon{position:absolute;bottom:35%;font-size:42px}
-#b1{left:15%}#b2{left:48%}#b3{left:80%}
-button{padding:15px;margin:5px;background:#245b42;color:white;border:1px solid white;border-radius:8px;font-size:18px}
-#player{font-size:40px;position:absolute;bottom:35%;left:45%}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101713;font-family:Arial;color:white}
+canvas{display:block}
+#hud{position:fixed;top:15px;left:15px;background:#101b16dd;padding:14px;border:1px solid #82947c;border-radius:8px;z-index:5}
+#hud h2{margin:0 0 8px;color:#a9d48c}
+#hud p{margin:5px;font-size:13px}
+button{background:#627d46;color:white;border:0;padding:14px 20px;border-radius:6px;font-weight:bold;font-size:16px;margin-top:8px}
+#status{color:#c4e7a4}
 </style>
 </head>
 <body>
-<h1>FRONTLINE VR</h1>
-<p>TRAINING GROUNDS - SECTOR 01</p>
-<p id="score">BEACONS: 0 / 3</p>
-<div id="game">
-<div id="base"></div>
-<div class="beacon" id="b1">🔵</div>
-<div class="beacon" id="b2">🔵</div>
-<div class="beacon" id="b3">🔵</div>
-<div id="player">🪖</div>
+<div id="hud">
+<h2>FRONTLINE VR</h2>
+<p>OPERATION: TRAINING GROUNDS</p>
+<p>MISSION: Explore the base</p>
+<p id="status">SYSTEM READY</p>
+<button id="vr">ENTER VR</button>
 </div>
-<div>
-<button onclick="move(-1)">◀</button>
-<button onclick="move(1)">▶</button>
-<button onclick="activate()">ACTIVATE</button>
-</div>
-<p id="message">Find and activate all three beacons!</p>
-<script>
-let position=45,done=[];
-function move(n){
-position=Math.max(0,Math.min(90,position+n*5));
-document.getElementById("player").style.left=position+"%";
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91a9b0);
+scene.fog=new THREE.Fog(0x91a9b0,35,120);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
+camera.position.set(0,1.7,8);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.xr.enabled=true;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc8d9e5,0x35402b,2));
+
+const sun=new THREE.DirectionalLight(0xffe4bc,3);
+sun.position.set(-20,35,15);
+sun.castShadow=true;
+scene.add(sun);
+
+function box(x,y,z,w,h,d,color){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color,roughness:.9})
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
 }
-function activate(){
-let nearest=Math.round(position/35);
-let id=Math.min(2,nearest);
-if(Math.abs(position-[15,48,80][id])<12&&!done.includes(id)){
-done.push(id);
-document.getElementById("b"+(id+1)).textContent="🟢";
-document.getElementById("score").textContent="BEACONS: "+done.length+" / 3";
-document.getElementById("message").textContent=done.length===3?"MISSION COMPLETE! SECTOR SECURED!":"BEACON ACTIVATED!";
-}else{
-document.getElementById("message").textContent="Move closer to a beacon!";
+
+// Ground
+box(0,-.25,0,100,.5,100,0x59634b);
+
+// Concrete roads
+box(0,.015,0,12,.04,100,0x424743);
+box(0,.04,0,.18,.03,100,0xd6c99c);
+
+// Grass patches
+for(let i=0;i<100;i++){
+ let x=(Math.random()-.5)*90;
+ let z=(Math.random()-.5)*90;
+ if(Math.abs(x)<8)continue;
+ box(x,.02,z,2,.04,2,0x66754d);
 }
+
+// Main barracks
+box(-14,3,-15,13,6,12,0x77796d);
+box(-14,6.2,-15,14,.5,13,0x454b45);
+box(-14,2,-8.85,3,4,.2,0x363b36);
+for(let i=0;i<4;i++){
+ box(-18+i*2.7,3,-8.85,1.2,1.4,.15,0x344c55);
 }
+
+// Watchtower
+box(16,4,-19,3,8,3,0x50584e);
+box(16,8.3,-19,5,.5,5,0x30382f);
+box(16,6,-19,4,.3,4,0x747c6e);
+
+// Walls
+box(-25,2,0,1,4,40,0x62675b);
+box(25,2,0,1,4,40,0x62675b);
+box(0,2,-25,50,4,1,0x62675b);
+
+// Crates
+for(let i=0;i<12;i++){
+ let x=-8+(i%4)*5;
+ let z=-2+Math.floor(i/4)*5;
+ box(x,.8,z,1.7,1.6,1.7,0x755c3d);
+}
+
+// Trees
+for(let i=0;i<35;i++){
+ let x=(Math.random()-.5)*85;
+ let z=(Math.random()-.5)*85;
+ if(Math.abs(x)<27&&Math.abs(z)<27)continue;
+ box(x,1.2,z,.5,2.4,.5,0x493b2c);
+ let crown=new THREE.Mesh(
+  new THREE.ConeGeometry(2.2,5,7),
+  new THREE.MeshStandardMaterial({color:0x344c32})
+ );
+ crown.position.set(x,4,z);
+ crown.castShadow=true;
+ scene.add(crown);
+}
+
+// Training markers
+const markers=[];
+for(let i=0;i<3;i++){
+ let m=new THREE.Mesh(
+  new THREE.CylinderGeometry(.25,.25,2,16),
+  new THREE.MeshStandardMaterial({color:0x8ddc65,emissive:0x244d10})
+ );
+ m.position.set(-6+i*6,1,-20);
+ scene.add(m);
+ markers.push(m);
+}
+
+// Movement
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+let yaw=0;
+let pitch=0;
+let moving=false;
+
+addEventListener('mousemove',e=>{
+ if(document.pointerLockElement){
+  yaw-=e.movementX*.002;
+  pitch-=e.movementY*.002;
+  pitch=Math.max(-1.4,Math.min(1.4,pitch));
+ }
+});
+
+renderer.domElement.addEventListener('click',()=>{
+ if(!renderer.xr.isPresenting)renderer.domElement.requestPointerLock();
+});
+
+function updateMovement(){
+ const speed=.12;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+
+ if(keys.w||keys.arrowup)camera.position.addScaledVector(forward,speed);
+ if(keys.s||keys.arrowdown)camera.position.addScaledVector(forward,-speed);
+ if(keys.a||keys.arrowleft)camera.position.addScaledVector(right,-speed);
+ if(keys.d||keys.arrowright)camera.position.addScaledVector(right,speed);
+
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-23,23);
+ camera.position.z=THREE.MathUtils.clamp(camera.position.z,-23,23);
+}
+
+document.getElementById('vr').onclick=async()=>{
+ if(!navigator.xr){
+  document.getElementById('status').textContent='WebXR unavailable';
+  return;
+ }
+ try{
+  const supported=await navigator.xr.isSessionSupported('immersive-vr');
+  if(!supported){
+   document.getElementById('status').textContent='VR not supported here';
+   return;
+  }
+  const session=await navigator.xr.requestSession('immersive-vr',{
+   optionalFeatures:['local-floor','bounded-floor']
+  });
+  await renderer.xr.setSession(session);
+  document.getElementById('hud').style.display='none';
+  document.getElementById('status').textContent='VR ACTIVE';
+  session.addEventListener('end',()=>{
+   document.getElementById('hud').style.display='block';
+  });
+ }catch(e){
+  document.getElementById('status').textContent='VR session failed';
+ }
+};
+
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+ const dt=Math.min(clock.getDelta(),.05);
+ if(!renderer.xr.isPresenting){
+  updateMovement();
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
+ }
+ const t=clock.elapsedTime;
+ markers.forEach((m,i)=>m.position.y=1+Math.sin(t*2+i)*.2);
+ renderer.render(scene,camera);
+});
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
+```
